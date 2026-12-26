@@ -349,6 +349,9 @@ async function completeClassifierAttempt(
     clearTimeout(timer);
     if (onAbort) controller.signal.removeEventListener("abort", onAbort);
     parentSignal?.removeEventListener("abort", onParentAbort);
+    // The decision tool call is never answered. Providers that hold the request
+    // open for its result, such as pi-claude-bridge, need to be told to stop.
+    controller.abort(new Error("Classifier request finished."));
   }
 }
 
@@ -834,14 +837,7 @@ export async function classifyInStages(
       reason: "Fast classifier found no policy-relevant risk.",
     };
   }
-  if (fastText !== "1") {
-    return {
-      decision: "block",
-      tier: "none",
-      reason:
-        "Fast classifier response was not 0 or 1 after trimming whitespace; auto mode fails closed.",
-    };
-  }
+  // Anything else, including a malformed answer, gets the detailed review.
 
   const detailedPrompt: ClassifierCompletionContext = {
     systemPrompt: prompt.systemPrompt,
@@ -925,7 +921,17 @@ export const defaultClassifyAction: ClassifyAction = async (
     detailedInstruction: CLASSIFIER_DETAILED_INSTRUCTION,
   };
   const actionMessage = buildClassifierActionMessage(action);
-  for (const configured of [config.classifierModel, ...config.classifierFallbackModels]) {
+  // Always end with the session model, so the classifier works whenever the
+  // session does. Without a fixed classifierModel, use the listed small model
+  // from the session's own provider rather than sending data to another one.
+  const listed = config.classifierModel
+    ? [config.classifierModel, ...config.classifierFallbackModels]
+    : config.classifierFallbackModels.filter((spec) => parseModelSpec(spec)?.provider === ctx.model?.provider);
+  const sessionModel = ctx.model ? formatModelSpec(ctx.model) : undefined;
+  const candidates = sessionModel !== undefined && listed.includes(sessionModel)
+    ? listed
+    : [...listed, undefined];
+  for (const configured of candidates) {
     if (ctx.signal?.aborted) {
       result = { ...CANCELLED, reasoning: result.reasoning };
       break;

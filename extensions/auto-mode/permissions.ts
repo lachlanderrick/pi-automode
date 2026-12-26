@@ -550,7 +550,7 @@ function containsUnquotedBracketExpression(text: string, start: number): boolean
   return false;
 }
 
-function hasUnquotedPathnameExpansion(text: string): boolean {
+export function hasUnquotedPathnameExpansion(text: string): boolean {
   let quote: "'" | '"' | "$'" | undefined;
   for (let index = 0; index < text.length; index += 1) {
     const character = text[index];

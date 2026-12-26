@@ -1,3 +1,4 @@
+import { isReadOnlyBash } from "./read-only-bash.ts";
 import { realpathSync, statSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -742,6 +743,13 @@ export function createPiAutomode(options: PiAutomodeOptions = {}) {
             );
           }
         }
+      }
+
+      if (
+        event.toolName === "bash" && !askRequiresClassifier &&
+        !cfg.classifyReadOnlyTools && isReadOnlyBash(bashAnalysis, ctx.cwd, cfg)
+      ) {
+        return allow(ctx, "read-only", "Read-only shell command", event.toolName, summary, logCtx);
       }
 
       if (readOnlyFastPath) {

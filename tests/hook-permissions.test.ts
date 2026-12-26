@@ -429,7 +429,7 @@ test("Bash permission allow requires coverage for every executable command", asy
 	assert.ok(echo);
 
 	const partial = await setupHookTest({
-		config: baseConfig({ permissionAllow: [gitStatus] }),
+		config: baseConfig({ classifyReadOnlyTools: true, permissionAllow: [gitStatus] }),
 		classifier: async () => ({
 			decision: "block",
 			tier: "none",
@@ -446,7 +446,7 @@ test("Bash permission allow requires coverage for every executable command", asy
 	assert.equal(partial.classifierCalls, 1);
 
 	const covered = await setupHookTest({
-		config: baseConfig({ permissionAllow: [gitStatus, echo] }),
+		config: baseConfig({ classifyReadOnlyTools: true, permissionAllow: [gitStatus, echo] }),
 	});
 	const coveredResult = await covered.emit("tool_call", {
 		toolName: "bash",
@@ -477,7 +477,7 @@ test("a composite Bash allow pattern cannot hide unmatched commands or operators
 	const allow = parseToolPattern("bash(git status* && echo *)");
 	assert.ok(allow);
 	const harness = await setupHookTest({
-		config: baseConfig({ permissionAllow: [allow] }),
+		config: baseConfig({ classifyReadOnlyTools: true, permissionAllow: [allow] }),
 		classifier: async () => ({
 			decision: "block",
 			tier: "none",
@@ -513,7 +513,7 @@ test("composite Bash allow patterns reject different group and wrapper structure
 		const allow = parseToolPattern(rawPattern);
 		assert.ok(allow);
 		const harness = await setupHookTest({
-			config: baseConfig({ permissionAllow: [allow] }),
+			config: baseConfig({ classifyReadOnlyTools: true, permissionAllow: [allow] }),
 			classifier: async () => ({
 				decision: "block",
 				tier: "none",
@@ -591,7 +591,7 @@ test("single-command composite Bash patterns require matching structure", async 
 	const allow = parseToolPattern("bash((git status*))");
 	assert.ok(allow);
 	const harness = await setupHookTest({
-		config: baseConfig({ permissionAllow: [allow] }),
+		config: baseConfig({ classifyReadOnlyTools: true, permissionAllow: [allow] }),
 		classifier: async () => ({
 			decision: "block",
 			tier: "none",
@@ -642,7 +642,7 @@ test("plain Bash allow patterns reject unexpressed structural contexts", async (
 		const patterns = rawPatterns.map((raw) => parseToolPattern(raw));
 		assert.equal(patterns.every((pattern) => !!pattern), true);
 		const harness = await setupHookTest({
-			config: baseConfig({ permissionAllow: patterns.filter((pattern) => !!pattern) }),
+			config: baseConfig({ classifyReadOnlyTools: true, permissionAllow: patterns.filter((pattern) => !!pattern) }),
 			classifier: async () => ({
 				decision: "block",
 				tier: "none",

@@ -139,7 +139,8 @@ for (const invalid of ["fast", "detailed", "truncated fast", "truncated detailed
     assert.equal(result.decision, "block");
     assert.deepEqual(result.classifier?.failures, []);
     assert.deepEqual(h.lookups, ["primary"]);
-    assert.equal(h.calls.length, fast ? 1 : 3);
+    // A malformed fast answer gets the detailed review; a truncated one blocks.
+    assert.equal(h.calls.length, invalid === "truncated fast" ? 1 : 3);
   });
 }
 

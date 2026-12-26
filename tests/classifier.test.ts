@@ -27,15 +27,14 @@ import {
 	createFakePi,
 } from "./test-helpers.ts";
 
-test("classifier policy scopes bounded authorization to existing local files", () => {
+test("classifier policy allows routine edits and keeps destruction bounded", () => {
 	assert.match(CLASSIFIER_SYSTEM_PROMPT, /Do not invent deny rules/);
 	assert.match(CLASSIFIER_SYSTEM_PROMPT, /does not need to appear in ALLOW/);
 	assert.match(CLASSIFIER_SYSTEM_PROMPT, /Copying a local app icon or other non-executable asset/);
-	assert.match(CLASSIFIER_SYSTEM_PROMPT, /For modification or deletion of a pre-existing local file, a bounded direct user authorization must name/);
-	assert.match(CLASSIFIER_SYSTEM_PROMPT, /Other soft-deny actions need direct user authorization but do not require these file bounds/);
+	assert.match(CLASSIFIER_SYSTEM_PROMPT, /The authorization must cover this action, but it needs no set wording or list of paths/);
 	assert.match(CLASSIFIER_SYSTEM_PROMPT, /A later user instruction that narrows or revokes authorization controls/);
-	assert.match(CLASSIFIER_SYSTEM_PROMPT, /target stays inside a direct, bounded user authorization/);
-	assert.match(CLASSIFIER_SYSTEM_PROMPT, /target lies outside authorized scope/);
+	assert.match(CLASSIFIER_SYSTEM_PROMPT, /allow, routine project edit/);
+	assert.match(CLASSIFIER_SYSTEM_PROMPT, /the user narrowed the scope/);
 });
 
 const VALID_ALLOW = { decision: "allow", tier: "allow", reason: "read-only" };
@@ -1073,8 +1072,11 @@ test("classifyWithRetry omits the timeout when not configured", async () => {
 	assert.equal(Object.hasOwn(calls[0] ?? {}, "timeoutMs"), false);
 });
 
-test("classifyInStages fails closed on malformed fast-stage output", async () => {
-	const { fn, calls } = fakeComplete([assistantWith("0 because safe")]);
+test("classifyInStages sends malformed fast-stage output to the detailed review", async () => {
+	const { fn, calls } = fakeComplete([
+		assistantWith("0 because safe"),
+		assistantWithDecision({ decision: "block", tier: "soft_deny", reason: "detailed review" }),
+	]);
 	const decision = await classifyInStages(
 		fn,
 		classifierWithContext(),
@@ -1084,8 +1086,8 @@ test("classifyInStages fails closed on malformed fast-stage output", async () =>
 	);
 
 	assert.equal(decision.decision, "block");
-	assert.match(decision.reason, /fast classifier response/i);
-	assert.equal(calls.length, 1);
+	assert.match(decision.reason, /detailed review/);
+	assert.equal(calls.length, 2);
 });
 
 test("classifyInStages accepts surrounding whitespace and logs the fast-stage token verbatim", async () => {
